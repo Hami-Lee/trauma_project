@@ -1,19 +1,19 @@
 # CTQ Trauma Profile Analysis
 
-Human clinical data에서 Childhood Trauma Questionnaire (CTQ) 점수의 분포를 확인하고, MDD 여부와 함께 표본을 기술하며, CTQ의 abuse/neglect domain을 이용한 participant profile을 구성한 R 분석 기록이다.
+This R analysis examines childhood abuse and neglect in a clinical sample of 195 participants. It describes how Childhood Trauma Questionnaire (CTQ) scores vary by major depressive disorder (MDD) status and uses the five CTQ subscales to define four descriptive profiles.
 
-이 저장소의 목적은 다음과 같다.
+## Analysis overview
 
-1. CTQ total 및 5개 subscale의 분포와 점수별 참여자 수(`N`) 확인
-2. CTQ total 52점 기준과 MDD/MDD+PTSD 상태를 교차한 표본 수 확인
-3. 5개 CTQ subscale의 PCA 구조 확인
-4. Abuse/Neglect composite를 연속형 z-score로 표준화
-5. 두 z-score의 표본 평균(`z = 0`)을 기준으로 4개 participant profile 구성
-6. MDD 여부별 profile의 분포와 표본 수 시각화
+1. Summarise the distribution of CTQ total and subscale scores and count participants at each score.
+2. Count participants scoring below 52 or at least 52 on the CTQ by MDD status. Repeat the comparison for three groups including controls, participants with MDD alone and participants with both MDD and post-traumatic stress disorder (PTSD).
+3. Examine the five CTQ subscales using principal component analysis (PCA).
+4. Calculate separate abuse and neglect composite scores and standardise each as a z-score.
+5. Define four profiles by comparing each participant’s two scores with the corresponding sample means (`z = 0`).
+6. Plot the distribution of the four profiles and report participant counts by MDD status.
 
-> **Privacy:** 원자료 `SNP_CTQ_score.csv`, 개인 식별정보, `.RData`, `.Rhistory`는 GitHub에 업로드하지 않는다.
+> **Data privacy.** The raw clinical data (`SNP_CTQ_score.csv`), personally identifiable information and R session files (`.RData` and `.Rhistory`) are excluded from this repository.
 
-## 1. 분석 환경
+## 1. Set up the R environment
 
 ```r
 required_packages <- c(
@@ -36,11 +36,11 @@ invisible(
 )
 ```
 
-`plyr` 등 다른 패키지가 `count()`를 가리는 경우가 있으므로 이 문서에서는 `dplyr::count()`를 명시적으로 사용한다.
+The code uses `dplyr::count()` explicitly because other packages, including `plyr`, can mask `count()`.
 
-## 2. CSV 불러오기와 변수명 정리
+## 2. Import the CSV file and clean the column names
 
-한국어가 포함된 CSV에서 `invalid multibyte string` 오류가 발생하면 파일 인코딩을 지정한다. Windows Excel에서 저장한 CSV는 보통 `CP949`이고, UTF-8 CSV라면 아래 인코딩만 `UTF-8`로 변경한다.
+If a CSV file containing Korean text triggers an `invalid multibyte string` error, specify the file encoding when reading it. CSV files saved in Excel on Korean-language Windows systems often use `CP949`. For a UTF-8 file, change the encoding below to `UTF-8`.
 
 ```r
 input_file <- "SNP_CTQ_score.csv"
@@ -56,7 +56,7 @@ dat <- readr::read_csv(
 names(dat)
 ```
 
-분석에 사용한 정리된 변수명은 다음과 같다.
+The following check verifies that all required columns are present after cleaning the names.
 
 ```r
 ctq_vars <- c(
@@ -84,7 +84,7 @@ if (length(missing_vars) > 0) {
 }
 ```
 
-숫자형 변수를 확인하고 MDD 집단명을 지정한다.
+Parse the numeric variables and assign labels to the two MDD groups.
 
 ```r
 dat <- dat %>%
@@ -102,9 +102,9 @@ dat <- dat %>%
   )
 ```
 
-## 3. 결측치와 분석 표본 확인
+## 3. Check missing values and define the analysis sample
 
-전체 자료는 유지하고, CTQ가 필요한 분석에서만 complete-case 표본을 만든다. 본 분석에서는 전체 195명 중 CTQ 결측치가 있는 1명을 제외하여 194명을 사용하였다.
+The full dataset retains all 195 participants. One participant had incomplete CTQ data, leaving 194 participants for analyses that require the CTQ total and all five subscale scores.
 
 ```r
 ctq_missing_summary <- dat %>%
@@ -121,7 +121,7 @@ ctq_missing_summary
 dplyr::count(ctq_complete, mdd_group, name = "n")
 ```
 
-## 4. Long format과 기술통계
+## 4. Reshape the data to long format and calculate descriptive statistics
 
 ```r
 ctq_label_map <- c(
@@ -162,9 +162,9 @@ ctq_summary <- ctq_long %>%
 ctq_summary
 ```
 
-## 5. 각 subscale 점수별 N
+## 5. Participant counts for each subscale score
 
-### 5.1 전체 표본
+### 5.1 Full sample
 
 ```r
 subscale_long <- ctq_long %>%
@@ -191,7 +191,7 @@ subscale_score_n_wide <- subscale_score_n %>%
 subscale_score_n_wide
 ```
 
-### 5.2 MDD 여부별 N
+### 5.2 Counts by MDD status
 
 ```r
 subscale_score_n_by_mdd <- subscale_long %>%
@@ -234,7 +234,7 @@ subscale_score_n_by_mdd_wide <- bind_rows(
 subscale_score_n_by_mdd_wide
 ```
 
-### 5.3 Excel로 저장
+### 5.3 Export the tables to Excel
 
 ```r
 writexl::write_xlsx(
@@ -248,9 +248,9 @@ writexl::write_xlsx(
 )
 ```
 
-## 6. CTQ 분포 그래프
+## 6. CTQ score distributions
 
-### 6.1 CTQ total 분포와 52점 기준선
+### 6.1 Total scores by MDD status with a reference line at 52
 
 ```r
 p_ctq_total_distribution <- ggplot(
@@ -290,9 +290,9 @@ ggsave(
 )
 ```
 
-### 6.2 Subscale 점수별 N, MDD facet 및 임상 기준선
+### 6.2 Subscale scores and clinical thresholds by MDD status
 
-Moderate-to-severe 범주의 시작점을 붉은 점선으로 표시하였다.
+The bars show the number of participants at each score. The red dashed line marks the lowest score in the moderate-to-severe category for each subscale.
 
 ```r
 subscale_cutoffs <- tibble::tibble(
@@ -355,9 +355,11 @@ ggsave(
 )
 ```
 
-## 7. CTQ total 52점 기준 교차 그래프
+## 7. Participant counts by diagnosis and CTQ total score
 
-### 7.1 MDD 0/1과 CTQ total
+The plots show how many participants in each group scored below 52 or at least 52.
+
+### 7.1 CTQ total score by MDD status (0 or 1)
 
 ```r
 ctq_cutoff_data <- dat %>%
@@ -422,9 +424,9 @@ ggsave(
 )
 ```
 
-### 7.2 MDD+PTSD 0/1/2와 CTQ total
+### 7.2 CTQ total score by MDD and PTSD status (0, 1 or 2)
 
-아래 label은 자료 codebook에서 `0 = Control`, `1 = MDD`, `2 = MDD+PTSD`가 맞는지 확인한 뒤 사용한다.
+Before using these labels, check the study codebook to confirm that `0 = Control`, `1 = MDD` and `2 = MDD + PTSD`.
 
 ```r
 ctq_diagnosis_data <- dat %>%
@@ -483,9 +485,9 @@ ggsave(
 )
 ```
 
-## 8. CTQ 5개 subscale PCA
+## 8. Principal component analysis of the five CTQ subscales
 
-PCA에는 MDD, PTSD, SNP 및 임상 cutoff를 넣지 않고 5개 연속형 CTQ subscale만 사용하였다.
+The PCA used only the five continuous CTQ subscale scores. It excluded MDD and PTSD status, single-nucleotide polymorphisms (SNPs) and clinical cutoffs.
 
 ```r
 pca_input <- ctq_complete %>%
@@ -513,7 +515,7 @@ pca_variance
 pca_loadings
 ```
 
-관찰된 분산 설명률은 다음과 같았다.
+The table shows the percentage of variance explained by each component and the cumulative percentage.
 
 | Component | Variance (%) | Cumulative (%) |
 |---|---:|---:|
@@ -549,9 +551,9 @@ ggsave(
 )
 ```
 
-### 8.2 PC1-PC2 loading plot
+### 8.2 Subscale loadings on PC1 and PC2
 
-`factoextra`의 기본 `Dim1`, `Dim2` 표기를 `PC1`, `PC2`로 변경하였다.
+The plot uses `PC1` and `PC2` in place of the default `factoextra` axis labels, `Dim1` and `Dim2`.
 
 ```r
 pc1_percent <- pca_variance$variance_percent[1]
@@ -581,7 +583,7 @@ ggsave(
 )
 ```
 
-### 8.3 Participant PC score plot
+### 8.3 Participant scores on PC1 and PC2
 
 ```r
 pca_scores <- bind_cols(
@@ -628,11 +630,11 @@ parallel_result <- psych::fa.parallel(
 )
 ```
 
-Parallel analysis는 1개 component를 제안하였다. 따라서 PC1은 전반적인 trauma severity 축으로 해석하고, PC2의 abuse-neglect 대비는 탐색적 패턴으로만 해석하였다. PCA loading의 부호는 임의적이므로 부호 자체보다 subscale 간 상대적 방향을 해석한다.
+Parallel analysis supported retaining one component. PC1 appeared to capture overall trauma severity. The contrast between abuse and neglect on PC2 was exploratory. Because the sign of a principal component is arbitrary, the interpretation depends on the relative directions of the subscale loadings.
 
-## 9. 탐색적 participant clustering: 최종 분석에서 제외
+## 9. Why we excluded exploratory clustering from the final analysis
 
-PC1과 PC2를 이용한 model-based clustering을 탐색했으나, 선택된 3개 집단은 주로 낮음/중간/높음의 trauma severity를 구분하였다. 뚜렷한 abuse-specific 또는 neglect-specific participant subtype을 제공하지 않아 최종 grouping에는 사용하지 않았다.
+Model-based clustering of participants’ PC1 and PC2 scores identified three groups. They differed mainly in overall trauma severity (low, moderate and high). The groups did not show distinct patterns of abuse or neglect, so the final analysis did not use these clusters to define participant profiles.
 
 ```r
 set.seed(20260908)
@@ -649,7 +651,7 @@ ctq_clustered <- pca_scores %>%
     by = "analysis_id"
   )
 
-# dplyr::count를 명시하여 plyr::count와의 충돌을 방지한다.
+# Specify dplyr::count to avoid a conflict with plyr::count.
 cluster_n <- ctq_clustered %>%
   dplyr::count(cluster, name = "n")
 
@@ -676,11 +678,13 @@ cluster_profile
 cluster_solution
 ```
 
-탐색 결과는 3개 집단(`N = 104`, `35`, `55`)과 VVE model을 선택했지만, 이 결과는 최종 participant profile로 사용하지 않는다.
+The selected VVE model produced three clusters with 104, 35 and 55 participants. These counts refer to the exploratory clusters. Section 11 describes the four profiles used in the final analysis.
 
-## 10. Abuse/Neglect composite와 z-score
+## 10. Calculate and standardise the abuse and neglect composite scores
 
-Abuse는 emotional, physical, sexual abuse의 평균이고, Neglect는 emotional, physical neglect의 평균이다. 평균을 사용하면 두 domain의 원점수 범위를 비교하기 쉽다. 각 domain 안에서 합계와 평균은 고정된 상수배 관계이므로, 표준화된 z-score와 participant grouping은 동일하다.
+The abuse composite is the mean of the emotional, physical and sexual abuse subscales. The neglect composite is the mean of the emotional and physical neglect subscales.
+
+Averaging keeps the two composites on a comparable scale despite the different numbers of subscales. Within each domain, the sum is a fixed multiple of the mean. Standardising either measure therefore gives the same z-scores and profile assignments.
 
 ```r
 abuse_vars <- c(
@@ -718,17 +722,17 @@ dat <- dat %>%
   )
 ```
 
-본 자료에서 사용한 공식은 다음과 같다.
+For this sample, the z-scores for each participant were calculated as follows.
 
-\[
-Abuse\ z = \frac{individual\ Abuse\ mean - 7.07732}{2.695501}
-\]
+$$
+z_{\text{abuse}} = \frac{\text{Individual mean abuse score} - 7.07732}{2.695501}
+$$
 
-\[
-Neglect\ z = \frac{individual\ Neglect\ mean - 10.20361}{3.908412}
-\]
+$$
+z_{\text{neglect}} = \frac{\text{Individual mean neglect score} - 10.20361}{3.908412}
+$$
 
-### 10.1 Domain 기술통계와 상관
+### 10.1 Descriptive statistics and correlation between domains
 
 ```r
 domain_summary <- dat %>%
@@ -757,20 +761,20 @@ domain_summary
 abuse_neglect_correlation
 ```
 
-Abuse와 Neglect composite의 Pearson 상관은 `r = 0.528`, `p = 2.69 × 10^-15`였다. 두 domain은 관련되어 있지만 완전히 동일하지 않았다.
+The abuse and neglect composite scores were positively correlated (Pearson’s *r* = 0.528, *p* = 2.69 × 10<sup>−15</sup>). Participants with higher abuse scores tended to have higher neglect scores, although the two scores did not correspond exactly.
 
-## 11. z-score 기반 participant profile
+## 11. Define four descriptive profiles using z-scores
 
-이 단계는 clustering이 아니다. 각 참여자의 연속형 Abuse/Neglect z-score가 전체 분석 표본의 평균(`z = 0`)보다 낮은지 또는 평균 이상인지에 따라 기술적으로 구분한다.
+Each participant with scores for both domains was assigned to one of four profiles. For each domain, the score was compared with the mean across the pooled sample (`z = 0`). The same reference values apply to both MDD groups.
 
-| Profile | Abuse z | Neglect z | 한국어 표시 |
+| Profile | Abuse z-score | Neglect z-score | Interpretation |
 |---|---:|---:|---|
-| Neither elevated | `< 0` | `< 0` | 모두 평균 미만 |
-| Abuse elevated only | `>= 0` | `< 0` | 학대만 평균 이상 |
-| Neglect elevated only | `< 0` | `>= 0` | 방임만 평균 이상 |
-| Both elevated | `>= 0` | `>= 0` | 모두 평균 이상 |
+| Neither elevated | `< 0` | `< 0` | Both scores below their respective means |
+| Abuse elevated only | `>= 0` | `< 0` | Only the abuse score at or above its mean |
+| Neglect elevated only | `< 0` | `>= 0` | Only the neglect score at or above its mean |
+| Both elevated | `>= 0` | `>= 0` | Both scores at or above their respective means |
 
-`z = 0`은 임상적 cutoff가 아니라 이 표본의 평균이다. 따라서 `Neither elevated`를 trauma 비노출군 또는 임상적 저위험군으로 해석하지 않는다.
+**Interpretation.** The threshold `z = 0` represents the sample mean. It is not a clinical cutoff. The label *Neither elevated* does not establish that a participant had no history of trauma or was at low clinical risk.
 
 ```r
 profile_levels <- c(
@@ -780,11 +784,11 @@ profile_levels <- c(
   "Both elevated"
 )
 
-profile_labels_kr <- c(
-  "Neither elevated" = "모두 평균 미만",
-  "Abuse elevated only" = "학대만 평균 이상",
-  "Neglect elevated only" = "방임만 평균 이상",
-  "Both elevated" = "모두 평균 이상"
+profile_labels_en <- c(
+  "Neither elevated" = "Both below the mean",
+  "Abuse elevated only" = "Only abuse at or above the mean",
+  "Neglect elevated only" = "Only neglect at or above the mean",
+  "Both elevated" = "Both at or above the mean"
 )
 
 dat <- dat %>%
@@ -833,7 +837,9 @@ profile_n
 profile_n_by_mdd
 ```
 
-## 12. MDD-faceted Abuse/Neglect z-score profile plot
+## 12. Plot abuse and neglect z-scores by MDD status
+
+Each point represents one participant. The dashed lines mark the pooled sample means for abuse and neglect. Each quadrant shows the number of participants in that profile for the corresponding MDD group.
 
 ```r
 x_negative <- min(dat$ctq_abuse_z, na.rm = TRUE) * 0.75
@@ -893,7 +899,7 @@ p_profile_mdd <- dat %>%
   scale_colour_manual(
     values = profile_colours,
     breaks = profile_levels,
-    labels = profile_labels_kr[profile_levels]
+    labels = profile_labels_en[profile_levels]
   ) +
   labs(
     title = "CTQ Abuse/Neglect profiles by MDD status",
@@ -915,20 +921,20 @@ ggsave(
 )
 ```
 
-## 13. 분석 결정
+## 13. Analytical decisions
 
-- CTQ 5개 subscale의 연속성을 유지한 상태에서 PCA를 수행하였다.
-- PCA에는 MDD, PTSD, SNP 또는 cutoff를 넣지 않았다.
-- PC1은 전반적인 trauma severity를 주로 반영하였다.
-- PC2에서는 abuse와 neglect의 상대적 방향 차이가 관찰되었지만, parallel analysis는 1개 component를 제안했으므로 이를 확정된 두 요인 구조로 해석하지 않았다.
-- PC score clustering은 주로 trauma severity 집단을 만들었으므로 최종 분석에서 제외하였다.
-- 최종 4개 profile은 data-driven cluster가 아니라 pooled-sample z-score의 평균을 기준으로 한 기술적 분류이다.
-- 4개 profile과 MDD를 교차한 8개 집단은 표본 수와 분포를 보여주는 기술적 분석에 사용한다.
-- 범주화로 인한 정보 손실과 작은 cell 문제를 줄이기 위해, 주요 추론 분석에서는 Abuse/Neglect z-score를 연속형으로 유지하는 방안을 검토한다.
+- The PCA preserved the continuous scores on all five CTQ subscales.
+- MDD status, PTSD status, SNPs and clinical cutoffs were excluded from the PCA.
+- PC1 primarily reflected overall trauma severity.
+- PC2 suggested a contrast between abuse and neglect. Parallel analysis supported only one component, so the evidence was insufficient to establish a two-factor structure.
+- Clustering on the component scores mainly separated participants by severity. The final analysis therefore excluded the cluster assignments.
+- The four descriptive profiles follow the rules in Section 11, with the pooled sample means as thresholds.
+- Cross-tabulating the four profiles by MDD status gives eight cells for describing participant counts and distributions.
+- For the main inferential analyses, retaining continuous abuse and neglect z-scores would preserve information and reduce problems associated with small cell counts.
 
-## 14. 다음 분석: 연속형 logistic regression
+## 14. Planned analysis using logistic regression
 
-아래 분석은 participant를 다시 분류하는 방법이 아니다. MDD를 결과변수로 하고 각 참여자의 정확한 Abuse/Neglect z-score를 그대로 사용하는 분석이다.
+The proposed model uses MDD status as the outcome and each participant’s continuous abuse and neglect z-scores as predictors, adjusting for age and sex. It does not require a new classification of participants.
 
 ```r
 dat <- dat %>%
@@ -944,10 +950,12 @@ summary(model_ctq_domains)
 exp(cbind(OR = coef(model_ctq_domains), confint(model_ctq_domains)))
 ```
 
-SNP moderation은 각 SNP를 allele dosage(`0/1/2`)로 QC 및 coding한 뒤 별도로 검정한다. 아래 `snp_dose`는 분석할 SNP dosage 변수명으로 교체한다.
+### Testing whether associations vary by genotype
+
+After quality control, code each SNP as an allele dosage (`0`, `1` or `2`) where appropriate. Test each SNP separately, replacing `snp_dose` with the corresponding dosage variable in the models below.
 
 ```r
-# Abuse moderation: Neglect score를 함께 보정
+# Test the SNP-by-abuse interaction while adjusting for neglect.
 model_snp_abuse <- glm(
   mdd_c ~ snp_dose + ctq_abuse_z + ctq_neglect_z +
     snp_dose:ctq_abuse_z + age + sex,
@@ -955,7 +963,7 @@ model_snp_abuse <- glm(
   data = dat
 )
 
-# Neglect moderation: Abuse score를 함께 보정
+# Test the SNP-by-neglect interaction while adjusting for abuse.
 model_snp_neglect <- glm(
   mdd_c ~ snp_dose + ctq_abuse_z + ctq_neglect_z +
     snp_dose:ctq_neglect_z + age + sex,
@@ -964,12 +972,12 @@ model_snp_neglect <- glm(
 )
 ```
 
-주요 관심항은 각각 `snp_dose:ctq_abuse_z`와 `snp_dose:ctq_neglect_z`이다. 여러 SNP와 두 domain을 검정할 경우 사전에 주요 가설을 정하고 FDR 등 다중검정 보정을 적용한다. X chromosome에 위치한 MAOA SNP는 성별과 allele coding을 별도로 검토한다.
+The interaction terms of interest are `snp_dose:ctq_abuse_z` and `snp_dose:ctq_neglect_z`. When testing multiple SNPs across both domains, specify the primary hypotheses in advance and adjust for multiple testing, for example by controlling the false discovery rate (FDR). For SNPs in *MAOA* on the X chromosome, consider sex and allele coding separately.
 
-## 15. 분석 결과 및 세션 저장
+## 15. Save the results and R session
 
 ```r
-# 필요한 결과표를 한 Excel 파일에 저장
+# Save the selected results tables in one Excel workbook.
 writexl::write_xlsx(
   list(
     CTQ_summary = ctq_summary,
@@ -983,24 +991,24 @@ writexl::write_xlsx(
   "CTQ_analysis_results.xlsx"
 )
 
-# Global Environment 객체 저장
+# Save the objects in the global environment.
 save.image("2026-09-08_trauma_CTQ_workspace.RData")
 
-# Console 명령 기록 저장
+# Save the console command history.
 savehistory("2026-09-08_trauma_CTQ.Rhistory")
 
-# R 및 package version 기록
+# Record the R and package versions.
 capture.output(
   sessionInfo(),
   file = "2026-09-08_sessionInfo.txt"
 )
 ```
 
-`.RData`는 Global Environment의 객체를 저장하지만, loaded package 상태와 RStudio Plot pane의 전체 기록을 보존하지 않는다. 재현 가능한 분석을 위해 코드는 별도의 `.R` script로도 저장한다.
+The `.RData` file stores the objects in the global environment. It does not preserve which packages were loaded or the full history of the RStudio Plots pane. Save the analysis code in a separate `.R` script for reproducibility.
 
-## 16. GitHub에 포함하지 않을 파일
+## 16. Files to exclude from GitHub
 
-다음 내용을 `.gitignore`에 추가한다.
+Add the following entries to `.gitignore`.
 
 ```gitignore
 # Sensitive clinical data
@@ -1018,9 +1026,8 @@ capture.output(
 outputs/
 ```
 
-## 연구 연결 방향
+## Future research
 
-Human data에서는 아동기 abuse와 neglect 정도가 높아질수록 MDD 가능성이 달라지는지, 그리고 이 관계가 SNP에 따라 강해지거나 약해지는지를 확인하는 방향을 검토한다. CTQ total 52점 집단과 z-score profile은 표본의 구성과 특성을 쉽게 보여주기 위한 보조 분석으로 사용한다.
+The proposed analysis will examine how the odds of MDD vary with reported childhood abuse and neglect, and whether these associations differ by SNP genotype. The CTQ total score threshold of 52 and the four z-score profiles will serve as descriptive summaries of the sample.
 
-Mouse RNA-seq 자료가 확보되면 mouse의 trauma-related behaviour 및 유전자 발현 변화와 human SNP-CTQ-MDD 결과가 공통된 유전자 또는 biological pathway로 연결되는지 살펴본다. Mouse 실험군과 human CTQ profile을 동일한 trauma 유형으로 직접 대응시키지는 않는다.
-
+Once mouse RNA sequencing data are available, the next step will be to examine whether trauma-related behaviour and gene expression changes in mice implicate genes or biological pathways that also emerge from the human SNP, CTQ and MDD analyses. The comparison will focus on shared genes and pathways without assuming a direct correspondence between mouse experimental groups and human CTQ profiles.
